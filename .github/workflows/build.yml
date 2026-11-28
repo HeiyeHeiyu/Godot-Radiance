@@ -45,7 +45,7 @@ jobs:
         shell: pwsh
         run: git config --system core.longpaths true
 
-      - name: 取上游 4.7-stable
+      - name: 取上游基线（fork 分支）
         uses: actions/checkout@v4
         with:
           repository: ${{ env.UPSTREAM_REPO }}
@@ -69,11 +69,13 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: 装 SCons（钉版本）
+      - name: 装 Python 依赖（SCons + zstandard）
         shell: pwsh
         run: |
-          python -m pip install --disable-pip-version-check "scons==$env:SCONS_VERSION"
+          # zstandard：4.8 起生成 gdextension_interface_dump.gen.h 需要它，4.7 不需要
+          python -m pip install --disable-pip-version-check "scons==$env:SCONS_VERSION" zstandard
           scons --version
+          python -c "import zstandard; print('zstandard', zstandard.__version__)"
 
       - name: 恢复 SCons 缓存
         uses: actions/cache@v4

@@ -71,6 +71,8 @@ reg add HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v LongPathsEnabled /t 
 
 **`ERROR: ... requires dependencies to be installed`（accesskit / d3d12）。** 少了 `accesskit=no d3d12=no`。这两个驱动要额外 SDK，SCons 在 SConscript 阶段就直接 255 退出，一个文件都还没编。
 
+**`ERROR: The Python zstandard module is needed.`** 4.8 起生成 `core/extension/gdextension_interface_dump.gen.h` 需要它，4.7 不需要。CI 里和 scons 一起装：`pip install scons zstandard`。
+
 **`scu_build=yes` 报出奇怪的符号错误。** 先去掉 `scu_build` 重编一次。SCU 把多个编译单元合并，模块代码里若有跨文件的静态符号冲突会在这里暴露。这一条在 CI 上一样适用。
 
 **CI 缓存撑爆磁盘。** runner 磁盘约 14 GB，解压后的缓存超过 7 GB 就会把构建挤死。缓存大小要主动压。
