@@ -32,6 +32,18 @@ Create a GitHub issue in `HeiyeHeiyu/Godot-Radiance`.
 
 Read it as in **Read an issue** above.
 
+## 改 issue 正文先备份
+
+`gh issue edit --body` 是**整体替换**，不是追加。拿不到 body 时它会把正文清空（2026-11-28 真踩过：`--jq -r .body` 多给了一个参数导致取 body 失败，重定向生成空文件，正文被清空）。
+
+安全写法：
+
+```powershell
+gh issue view <n> --json body --jq '.body' > $env:TEMP\issue.md   # --jq 只接一个参数，不要加 -r
+# 确认文件非空再往下
+gh issue edit <n> --body-file $env:TEMP\issue.md
+```
+
 ## Wayfinding operations
 
 Used by `/wayfinder`. The **map** is a single issue with **child** issues as tickets.
