@@ -28,7 +28,7 @@
 | 词 | 含义 | 来源 |
 | --- | --- | --- |
 | **RDG** | Rendering Device Graph。资源依赖的同步权威，自动生成屏障 | `ENGINE.md` 原则 3 |
-| **JNLM** | Godot 内置的降噪器（Compute Shader，无额外依赖）。是光追交付的基线，不是"以后再补"的可选项 | `ENGINE.md` 原则 4 |
+| **JNLM** | Joint Non-local means 降噪算法。**只存在于 `modules/lightmapper_rd` 的烘焙路径**（`lm_compute.glsl` 的 `MODE_DENOISE`），运行时不可调用、未绑定脚本 | 降噪是交付必需项，但提供者要自己解决，见 `ENGINE.md` 原则 4 |
 | **DLSS RR** | Ray Reconstruction。Godot 无任何相关代码，Streamline 集成要从零做 | `AGENTS.md` 路线判断 |
 
 ## 目的与范围（2026-11-28 定）

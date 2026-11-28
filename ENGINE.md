@@ -18,7 +18,11 @@
 
 **原则 3：RDG 是同步权威，代理不得在高阶代码中手动插入 pipeline barrier。** Rendering Device Graph 自动追踪资源使用、生成屏障、提交命令，高阶代码中的手动 barrier 会被视为错误。代理要做的是**正确声明资源的读写依赖**，而不是手写 `vkCmdPipelineBarrier`。
 
-**原则 4：降噪不是可选项，是光追/RTGI 交付的一部分。** 任何光追或噪声 GI Pass 的输出，必须经过 JNLM（内置，Compute Shader，无额外依赖）或 DLSS Ray Reconstruction 降噪后，才能进入最终图像。代理不应先“把光追跑通、降噪以后再加”——噪声画面无法用于评估效果。
+**原则 4：降噪不是可选项，是光追/RTGI 交付的一部分。** 任何光追或噪声 GI Pass 的输出，必须经过降噪后才进入最终图像。代理不应先"把光追跑通、降噪以后再加"——噪声画面无法用于评估效果。
+
+**降噪器得自己解决，别指望"引擎内建 JNLM"。**（2026-11-28 更正）实测源码：`servers/rendering/` 里 `denois` 命中数为 0，运行时段没有任何降噪器。JNLM 算法确实存在，但只作为 `modules/lightmapper_rd/lm_compute.glsl:1180` 的 `MODE_DENOISE` 变体，服务于 LightmapGI 的**编辑器烘焙**；入口 `LightmapperRD::_denoise()`（`lightmapper_rd.cpp:1017`）是私有成员，没有绑定到脚本，`LightmapGI::bake` 的绑定也被注释掉了。
+
+因此可选路径只有三条：把那段 shader（MIT）复制进模块自建 dispatch；自己实现（SVGF / 非局部均值之类）；或等 DLSS RR。**选哪条是待决事项，不是既定事实。**
 
 ---
 

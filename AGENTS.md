@@ -99,7 +99,7 @@ grep -rn "真实姓名\|C:\\Users" . --exclude-dir=.git
 
 **CLV 第一版只做单区块静态体素加粗糙间接光。** 体素管理、流式加载、LOD 这些等画面能看之后再上。第一版的意义是让后面每一步都有一个可对照的进展。
 
-**DLSS RR 排最后，且预算按超过前三条线之和来估。** Godot 没有任何 DLSS 相关代码，Streamline 集成要从零做，Vulkan 下还要 NGX 初始化和运行时 DLL 分发（`BUILD.md` 的 artifact 一节）。JNLM 已经内建，先靠它拿到可用画面。
+**DLSS RR 排最后，且预算按超过前三条线之和来估。** Godot 没有任何 DLSS 相关代码，Streamline 集成要从零做，Vulkan 下还要 NGX 初始化和运行时 DLL 分发（`BUILD.md` 的 artifact 一节）。**注意：JNLM 不是现成可用的基线**——它只在烘焙路径里，见 `ENGINE.md` 原则 4 的更正；运行时降噪要先自己解决，不能拿它当"先有画面"的退路。
 
 **编译用 standard 版，不用 mono。** mono 只增加构建链复杂度和编译时间，除非确实要写 C# 扩展。`Godot_v4.7-stable_mono_win64` 那个现成包是运行参考，不是构建目标。
 
