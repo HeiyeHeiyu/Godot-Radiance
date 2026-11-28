@@ -1,0 +1,10 @@
+# 工作区本地数据，不进引擎补丁仓库
+.workbuddy/
+
+# 本地临时草稿（票据在 GitHub Issues，这里只放一次性的东西）
+.scratch/
+
+# 构建产物
+.scons-cache/
+*.obj
+*.pdb

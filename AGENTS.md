@@ -1,4 +1,4 @@
-# godot-radiance
+# Godot-Radiance
 
 Godot 4.7-stable 的渲染改造分支。主线：CLV 体素 GI + 硬件光追 + JNLM 降噪。DLSS RR 收尾。
 
@@ -13,12 +13,23 @@ Godot 4.7-stable 的渲染改造分支。主线：CLV 体素 GI + 硬件光追 +
 | 位置 | 内容 | 提交到哪 |
 | --- | --- | --- |
 | `D:\GodotHub\godot-src\` | 纯上游 Godot 源码 | 不提交 |
-| `D:\GodotHub\godot-radiance\modules\<name>\` | 自写模块，一个模块一个独立 git 仓库 | 模块自己的仓库 |
-| `D:\GodotHub\godot-radiance\patches\` | 对 `servers/rendering/` 等核心文件的原子补丁 | 本目录 git |
+| `D:\GodotHub\Godot-Radiance\modules\<name>\` | 自写模块，一个模块一个独立 git 仓库 | 模块自己的仓库 |
+| `D:\GodotHub\Godot-Radiance\patches\` | 对 `servers/rendering/` 等核心文件的原子补丁 | 本目录 git |
 
 每一次改动落在模块目录里，或落在 `patches\` 里的一个补丁上。`godot-src\` 保持纯净，升级上游时才能整体替换。
 
 本目录只放改引擎的东西。游戏工程、美术管线、GDScript 业务代码在别的目录。
+
+## 落盘位置（硬规定）
+
+**本项目产生的一切都落在 D 盘，不进 C 盘。** C 盘只剩 9 GB，装一套 VCTools 就会爆。
+
+- 工具链：MSVC 装到 `D:\Microsoft\VSBuildTools`（`--installPath`，缓存也给 `--cache`），不走默认目录。
+- Python 侧：SCons 装在 D 盘 venv 里（`D:\GodotHub\scons-venv`），不装进用户 site-packages。
+- 构建缓存：`.scons-cache/` 用 D 盘路径，不放 `%TEMP%`。
+- 票据：GitHub Issues（`HeiyeHeiyu/Godot-Radiance`）。`.scratch/` 只放本地草稿，不进 git。
+
+`%TEMP%` 只允许放一次性的小文件，且用完即删。
 
 ## 开工步骤
 
@@ -76,10 +87,25 @@ Godot 4.7-stable 的渲染改造分支。主线：CLV 体素 GI + 硬件光追 +
 | 光追扩展 | `VK_KHR_acceleration_structure`、`VK_KHR_ray_query`、`VK_KHR_ray_tracing_pipeline` 全部在位 |
 | 核显 | Intel UHD，Vulkan 1.3.293，无光追 |
 | dotnet | 10.0.303 |
-| Python | 3.11.9 |
+| Python | 3.13.14 |
 | git | 2.55.0 |
 | MSVC | 未安装（`Program Files (x86)\Microsoft Visual Studio` 只有 Installer） |
-| SCons | 未安装 |
+| SCons | 4.11.1，装在 `D:\GodotHub\scons-venv`（不在全局） |
 | D 盘可用 | 130 GB |
 
 结论：硬件光追在这台机器上可行，步骤 4 不会因为缺扩展而失败。剩下的风险集中在编译工具链和散热。
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues at `HeiyeHeiyu/Godot-Radiance`, via the `gh` CLI; all tickets — including future modules — live in this one repo. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five canonical roles, written on each issue's `Status:` line. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+

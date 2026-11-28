@@ -11,8 +11,10 @@
 命令行：
 
 ```powershell
-winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --installPath D:\Microsoft\VSBuildTools --cache D:\Microsoft\VSBuildToolsCache --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
 ```
+
+`--installPath` 和 `--cache` 必须给：不给的话 7–8 GB 全落到 C 盘，本机 C 盘只剩 9 GB。
 
 装完确认：
 
@@ -24,10 +26,15 @@ winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait
 
 ## 2. 装 SCons
 
+装在 D 盘的独立 venv 里，不污染用户级 site-packages（那在 C 盘）：
+
 ```powershell
-python -m pip install scons
-scons --version
+python -m venv D:\GodotHub\scons-venv
+D:\GodotHub\scons-venv\Scripts\python.exe -m pip install scons
+D:\GodotHub\scons-venv\Scripts\scons.exe --version
 ```
+
+之后每条构建命令前，把 `D:\GodotHub\scons-venv\Scripts` 放在 PATH 最前，或直接用全路径调 `scons.exe`。
 
 ## 3. 拉源码
 
@@ -64,7 +71,7 @@ scons platform=windows target=editor dev_build=yes scu_build=yes -j$env:NUMBER_O
 
 ```powershell
 cd D:\GodotHub\godot-src
-scons platform=windows target=editor dev_build=yes scu_build=yes custom_modules=D:\GodotHub\godot-radiance\modules -j$env:NUMBER_OF_PROCESSORS
+scons platform=windows target=editor dev_build=yes scu_build=yes custom_modules=D:\GodotHub\Godot-Radiance\modules -j$env:NUMBER_OF_PROCESSORS
 ```
 
 `custom_modules` 指向的目录下，每一个子目录就是一个模块。模块目录里放 `SCsub`、`config.py`、`register_types.h`、`register_types.cpp`，规则见 `ENGINE.md`。
@@ -102,6 +109,6 @@ reg add HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v LongPathsEnabled /t 
 
 **`scu_build=yes` 报出奇怪的符号错误。** 先去掉 `scu_build` 重编一次。SCU 把多个编译单元合并，模块代码里若有跨文件的静态符号冲突会在这里暴露。
 
-**SCons 找不到 Python。** `python` 命令应指向 3.11。装了多个版本时用 `py -3.11 -m pip install scons`，并把 Scripts 目录放进 PATH。
+**SCons 找不到 Python。** 本项目不给全局 `python` 装包，SCons 只在 `D:\GodotHub\scons-venv` 里。报 `scons: command not found` 时先 `$env:PATH = "D:\GodotHub\scons-venv\Scripts;" + $env:PATH`。venv 基于本机 Python 3.13.14，不要用 `py -3.11` 另装一份。
 
 **磁盘。** 源码约 870 MB，`dev_build=yes` 的构建产物在 15 GB 量级。D 盘 130 GB 可用，够做一到两个完整构建。
