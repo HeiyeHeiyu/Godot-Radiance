@@ -11,7 +11,8 @@
 | **生死门** | 一个决定整条路线是否成立的单点验证。本仓库特指步骤 4：光追能不能在这台机器上出图 | `AGENTS.md` 步骤 4 |
 | **探针** | 只回答"能不能"的最小实现，不进最终画面。因此探针阶段不受降噪约束 | `AGENTS.md` 步骤 4 |
 | **开洞** | 从 GDScript 层调到 C++ 模块的一条最小链路（`ClassDB.class_exists` 为真即可）。线没通，之后无法区分引擎问题与自己的问题 | `AGENTS.md` 步骤 3 |
-| **CLV** | 项目主线的体素化全局光照方案。文档只给缩写，未给全称，按名使用即可 | `AGENTS.md`、`ENGINE.md` |
+| **CLV** | **Cascade Lighting Volume（级联光照体积）**，腾讯 MagicDawn 团队自研的大世界全局光照方案。核心是级联体素（Cascade）+ Clipmap 流式加载，运行时 GPU 内存与采样开销固定，支持 TOD 动态光照。先在 UE 落地，后适配 Unity Built-in / URP / HDRP；GDC 2026 披露 iPhone 12 上仅增 0.83 ms | 检索时**用全称而不是缩写**：`CLV` 的默认语义被 "Customer Lifetime Value" 占据，缩写查不到东西 |
+| **PRTGI** | 基于 PRT（Precomputed Radiance Transfer）的 TOD 全局光照。CLV 方案本身包含"基于 PRT 的 TOD 全局光照与压缩技术" | CLV 提供体素级联的数据组织与流送框架，PRTGI 提供离线预计算的光线传输数据；「CLV PRTGI」是准确组合，不是拼凑 |
 | **体素区块** | CLV 里体素数据的最小组织单位，流式上传的粒度 | `ENGINE.md` |
 
 ## 代码位置

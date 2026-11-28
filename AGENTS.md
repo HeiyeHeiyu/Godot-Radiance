@@ -1,6 +1,8 @@
 # Godot-Radiance
 
-Godot 4.7-stable 的渲染改造分支。主线：CLV 体素 GI + 硬件光追 + JNLM 降噪。DLSS RR 收尾。
+Godot 4.7-stable 的渲染改造分支。主线：CLV（Cascade Lighting Volume，级联光照体积，腾讯 MagicDawn 的大世界 GI 方案）+ 硬件光追 + 降噪。DLSS RR 收尾。
+
+CLV 的核心是**级联体素 + Clipmap 流送**，运行时开销固定、支持 TOD；配套的 PRTGI 提供离线预计算的传输数据。检索这条线时用全称，别用缩写——`CLV` 的搜索权重被 "Customer Lifetime Value" 占满了。
 
 ## 目的
 
