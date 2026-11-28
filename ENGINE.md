@@ -16,7 +16,17 @@
 
 **原则 2：对 `servers/rendering/` 的修改必须是补丁，不是分支上的“直接编辑”。** Godot 自身管理第三方库的方式就是 vendor + patch：上游代码固定 commit 纳入，所有本地修改以 `.patch` 形式独立存放，升级时重打补丁而非面对手工修改。代理在修改核心渲染文件之前，必须先判断：这个改动能否以**新增类、继承、组合**的方式放进模块？如果能，走模块；只有在必须**替换** `_render_scene()` 入口或修改 RDG 节点调度时，才生成补丁。
 
-**原则 3：RDG 是同步权威，代理不得在高阶代码中手动插入 pipeline barrier。** Rendering Device Graph 自动追踪资源使用、生成屏障、提交命令，高阶代码中的手动 barrier 会被视为错误。代理要做的是**正确声明资源的读写依赖**，而不是手写 `vkCmdPipelineBarrier`。
+**原则 3：屏障由引擎自动插入，模块不要试图"管同步"。**（2026-11-28 更正）
+
+原表述"代理不得在高阶代码中手动插入 pipeline barrier"已经过时：`barrier()` 与 `full_barrier()` 在 4.7 里是 **deprecated 空函数**，只打一条 `WARN_PRINT`（`rendering_device.cpp:7100-7108`），调用它们等于什么都不做。真正发 barrier 的地方在 RDG 内部（`rendering_device_graph.cpp:1442/1446`）。
+
+代理要遵守的是这三条，而不是"别写 barrier"这种已经无从违反的话：
+
+1. **RDG 是强制的，不是可选的。** `RenderingDeviceGraph draw_graph` 是 `RenderingDevice` 的无条件私有成员（`rendering_device.h:1749`），每帧自动 begin/end。老的 `compute_list_begin` / `draw_list_begin` 已经是 RDG 的前端（`rendering_device.cpp:6662`、`:5645`），不存在"绕过 RDG 的老路径"。
+2. **模块不能直接驱动主 RD 的 RDG。** `draw_graph` 在 private 区，无 friend、无 accessor；`RDG::ResourceTracker` 全在私有 struct 里。想在模块里 `add_*_list_*` 是做不到的。
+3. **模块的正规入口只有四个**：`compute_list_*`（先例 `modules/lightmapper_rd/lightmapper_rd.cpp:849`）、`driver_callback_add`（`rendering_device.h:318`，先例 `modules/metal_fx/metal_fx.cpp:92`）、`create_local_device()`、`get_device_driver()`。资源依赖靠**绑定 uniform set 隐式推导**（`rendering_device.cpp:4705`），不需要也不应该手工声明。
+
+**违反依赖的后果是有条件的**：dev 构建有 `ERR_FAIL_MSG` 断言，**release 构建静默**，靠 RDG 重排兜着（重排默认开启，`rendering_device.cpp:141`）。所以"本地跑着没事"不等于没写错。
 
 **原则 4：降噪不是可选项，是光追/RTGI 交付的一部分。** 任何光追或噪声 GI Pass 的输出，必须经过降噪后才进入最终图像。代理不应先"把光追跑通、降噪以后再加"——噪声画面无法用于评估效果。
 
