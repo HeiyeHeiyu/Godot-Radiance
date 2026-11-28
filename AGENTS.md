@@ -81,7 +81,7 @@ grep -rn "真实姓名\|C:\\Users" . --exclude-dir=.git
 
 **完成标准**：CI 编译通过，下载的 artifact 跑起编辑器，任意项目里 `ClassDB.class_exists("你的类名")` 为真，调用它拿到预期返回值。
 
-**状态**：代码已提交（`modules/clv` + `CLVProbe`），等 CI 出包验收。验收工程 `D:\GodotHub\clvcheck`（跑法见该目录与 issue #3）。
+**状态：已通过（2026-11-28）。** `modules/clv` 里的 `CLVProbe` 已在 CI 产物上验过：`class_exists: true`、`ping` / `add` / `info` 三个方法都返回预期值。验收工程 `D:\GodotHub\clvcheck`（`--headless` 跑即可）。证据见 issue #3。
 
 洞是从脚本层打到 C++ 层的一条线。线没通，后面每一步都无法判断是引擎问题还是自己的问题。
 
