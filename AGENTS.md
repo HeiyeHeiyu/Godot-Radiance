@@ -4,7 +4,7 @@
 
 两段主线：**先用 HDDAGI（HDDA 分页体素 + 屏幕探针 + SVGF）拿到可靠的动态 GI 打底**，**再把 CLV 的 TOD 预计算叠在上面**。硬件光追与降噪贯穿其间，DLSS RR 收尾。
 
-CLV = **Cascade Lighting Volume（级联光照体积）**，腾讯 MagicDawn 的大世界 GI 方案：级联体素 + Clipmap 流送 + 基于 PRT 的 TOD 预计算，运行时开销固定。检索时用全称，别用缩写——`CLV` 的搜索权重被 "Customer Lifetime Value" 占满了。
+CLV 的全称、来源、与 CLPV 的区别、检索注意事项，都在 `GLOSSARY.md` 的 `CLV` 条——**检索时用全称**。
 
 ## 目的
 
@@ -81,6 +81,8 @@ grep -rn "真实姓名\|C:\\Users" . --exclude-dir=.git
 
 **完成标准**：CI 编译通过，下载的 artifact 跑起编辑器，任意项目里 `ClassDB.class_exists("你的类名")` 为真，调用它拿到预期返回值。
 
+**状态**：代码已提交（`modules/clv` + `CLVProbe`），等 CI 出包验收。验收工程 `D:\GodotHub\clvcheck`（跑法见该目录与 issue #3）。
+
 洞是从脚本层打到 C++ 层的一条线。线没通，后面每一步都无法判断是引擎问题还是自己的问题。
 
 ### 步骤 4：光追生死门
@@ -123,7 +125,7 @@ grep -rn "真实姓名\|C:\\Users" . --exclude-dir=.git
 | SCons | 本地不需要；CI 里 `pip install scons` |
 | D 盘可用 | 130 GB |
 
-结论：硬件光追在这台机器上可行，步骤 4 不会因为缺扩展而失败。剩下的风险集中在编译工具链和散热。
+结论：**光追已验证可用**（步骤 4 通过），扩展与驱动这一层不再是风险。当前风险在别处：基线是 4.8-beta、上游仍在动（见 ADR-0004）。
 
 ## Agent skills
 
@@ -133,7 +135,7 @@ GitHub Issues at `HeiyeHeiyu/Godot-Radiance`, via the `gh` CLI; all tickets — 
 
 ### Triage labels
 
-Default five canonical roles, written on each issue's `Status:` line. See `docs/agents/triage-labels.md`.
+Five canonical roles as real GitHub labels: `needs-triage` / `needs-info` / `ready-for-agent` / `ready-for-human` / `wontfix`. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
