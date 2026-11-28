@@ -112,10 +112,12 @@ jobs:
           Write-Host "parallel jobs: $j"
           # accesskit / d3d12 需要额外 SDK（misc\scripts 里现装）。本项目只走 Vulkan 光追，
           # 这两个驱动与主线无关，显式关掉以免每次构建多下载一轮依赖。
+          # 参数名是 cache_path（不是 scons_cache_path）：写错了 SCons 不报错，只是静默不缓存。
+          # cache_limit 单位是 GiB，压到 7 与 runner 磁盘匹配。
           scons platform=windows target=editor dev_build=yes scu_build=yes `
             accesskit=no d3d12=no `
             custom_modules="$env:GITHUB_WORKSPACE\modules" `
-            scons_cache_path="$env:SCONS_CACHE_DIR" -j $j
+            cache_path="$env:SCONS_CACHE_DIR" cache_limit=7 -j $j
           if ($LASTEXITCODE -ne 0) { throw "scons 失败，退出码 $LASTEXITCODE" }
           Pop-Location
 

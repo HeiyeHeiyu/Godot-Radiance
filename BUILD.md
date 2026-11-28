@@ -31,9 +31,13 @@ scons platform=windows target=editor dev_build=yes scu_build=yes accesskit=no d3
 
 `accesskit=no` 和 `d3d12=no` 是**必须给的**：这两个驱动要额外 SDK（`misc\scripts` 里现装），runner 上没有，不给就报 `requires dependencies to be installed` 并退出 255。本项目只走 Vulkan 光追，这两个驱动与主线无关。将来若真要用 D3D12 后端，先跑 `python misc\scripts\install_d3d12_sdk_windows.py` 再打开。
 
-5. **缓存与产物**：`.scons-cache/` 走 `actions/cache@v4`，上限 **7 GB**（runner 磁盘约 14 GB，见 `ENGINE.md`）；`bin\` 里的 exe 连同全部 DLL 一起打包上传。
+5. **缓存与产物**：`cache_path` 走 `actions/cache@v4`，上限 **7 GB**（runner 磁盘约 14 GB，见 `ENGINE.md`）；`bin\` 里的 exe 连同全部 DLL 一起打包上传。
+
+   **参数名是 `cache_path`，不是 `scons_cache_path`。** 写错了 SCons 不会报错，只在构建日志里少一行 `SCons cache enabled`，然后静默不缓存——查的时候看这一行，别信参数看着对。
 
 **第一次跑必须不带任何补丁和模块**，纯上游编一遍。这是基线：之后任何编译错误，才都是自己的东西带进来的。
+
+**实测（2026-11-28，首次、无缓存）**：全程 **18 分钟**，其中编译 955 秒、上传产物 73 秒、取上游 24 秒；artifact **612 MB**。4 核 runner，`scu_build=yes`。有缓存后增量会更快，第一次的数当上限看。
 
 ## 3. 本地：跑 artifact 做冒烟
 
