@@ -25,7 +25,8 @@ env:
   UPSTREAM_REF: '4.7-stable'
   GODOT_DIR: godot-src
   # 缓存上限 7 GB：runner 磁盘约 14 GB，满了会把构建挤死（ENGINE.md）
-  SCONS_CACHE: ${{ github.workspace }}/.scons-cache
+  # 名字别叫 SCONS_CACHE：Godot 自己有个同名废弃变量，会触发警告
+  SCONS_CACHE_DIR: ${{ github.workspace }}/.scons-cache
 
 jobs:
   windows-editor:
@@ -73,7 +74,7 @@ jobs:
       - name: 恢复 SCons 缓存
         uses: actions/cache@v4
         with:
-          path: ${{ env.SCONS_CACHE }}
+          path: ${{ env.SCONS_CACHE_DIR }}
           key: scons-${{ runner.os }}-${{ hashFiles('modules/**', 'patches/**') }}
           restore-keys: |
             scons-${{ runner.os }}-
@@ -109,9 +110,12 @@ jobs:
           Push-Location '${{ env.GODOT_DIR }}'
           $j = $env:NUMBER_OF_PROCESSORS
           Write-Host "parallel jobs: $j"
+          # accesskit / d3d12 需要额外 SDK（misc\scripts 里现装）。本项目只走 Vulkan 光追，
+          # 这两个驱动与主线无关，显式关掉以免每次构建多下载一轮依赖。
           scons platform=windows target=editor dev_build=yes scu_build=yes `
+            accesskit=no d3d12=no `
             custom_modules="$env:GITHUB_WORKSPACE\modules" `
-            scons_cache_path="$env:SCONS_CACHE" -j $j
+            scons_cache_path="$env:SCONS_CACHE_DIR" -j $j
           if ($LASTEXITCODE -ne 0) { throw "scons 失败，退出码 $LASTEXITCODE" }
           Pop-Location
 
@@ -142,8 +146,8 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          if (Test-Path '${{ env.SCONS_CACHE }}') {
-            $mb = [math]::Round((Get-ChildItem '${{ env.SCONS_CACHE }}' -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
+          if (Test-Path '${{ env.SCONS_CACHE_DIR }}') {
+            $mb = [math]::Round((Get-ChildItem '${{ env.SCONS_CACHE_DIR }}' -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
             Write-Host "scons cache: $mb MB"
             if ($mb -gt 7168) { Write-Warning "缓存超过 7 GB，下次要压" }
           } else { Write-Host "本次没生成缓存" }

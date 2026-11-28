@@ -26,8 +26,10 @@ git -C D:\GodotHub\godot-src describe --tags
 
 ```powershell
 pip install scons
-scons platform=windows target=editor dev_build=yes scu_build=yes custom_modules=<repo>\modules -j$env:NUMBER_OF_PROCESSORS
+scons platform=windows target=editor dev_build=yes scu_build=yes accesskit=no d3d12=no custom_modules=<repo>\modules -j$env:NUMBER_OF_PROCESSORS
 ```
+
+`accesskit=no` 和 `d3d12=no` 是**必须给的**：这两个驱动要额外 SDK（`misc\scripts` 里现装），runner 上没有，不给就报 `requires dependencies to be installed` 并退出 255。本项目只走 Vulkan 光追，这两个驱动与主线无关。将来若真要用 D3D12 后端，先跑 `python misc\scripts\install_d3d12_sdk_windows.py` 再打开。
 
 5. **缓存与产物**：`.scons-cache/` 走 `actions/cache@v4`，上限 **7 GB**（runner 磁盘约 14 GB，见 `ENGINE.md`）；`bin\` 里的 exe 连同全部 DLL 一起打包上传。
 
@@ -62,6 +64,8 @@ scons platform=windows target=editor dev_build=yes scu_build=yes custom_modules=
 ```powershell
 reg add HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v LongPathsEnabled /t REG_DWORD /d 1 /f
 ```
+
+**`ERROR: ... requires dependencies to be installed`（accesskit / d3d12）。** 少了 `accesskit=no d3d12=no`。这两个驱动要额外 SDK，SCons 在 SConscript 阶段就直接 255 退出，一个文件都还没编。
 
 **`scu_build=yes` 报出奇怪的符号错误。** 先去掉 `scu_build` 重编一次。SCU 把多个编译单元合并，模块代码里若有跨文件的静态符号冲突会在这里暴露。这一条在 CI 上一样适用。
 
