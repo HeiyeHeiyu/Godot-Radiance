@@ -37,7 +37,9 @@ scons platform=windows target=editor dev_build=yes scu_build=yes accesskit=no d3
 
 **第一次跑必须不带任何补丁和模块**，纯上游编一遍。这是基线：之后任何编译错误，才都是自己的东西带进来的。
 
-**实测（2026-11-28，首次、无缓存）**：全程 **18 分钟**，其中编译 955 秒、上传产物 73 秒、取上游 24 秒；artifact **612 MB**。4 核 runner，`scu_build=yes`。有缓存后增量会更快，第一次的数当上限看。
+**实测（2026-11-28，4.8-beta + HDDAGI 基线）**：全程 **17 分 11 秒**；打包后 artifact **73 MB**（只含 exe 与 BUILD-INFO，不含 `bin/obj` 与 pdb）；SCons 缓存 **244 MB**，`cache_path` 已生效。二进制自报版本 `4.8.beta.custom_build.4a8f64a6d`。
+
+（更早的 4.7-stable 基线首次构建是 18 分 08 秒、artifact 612 MB —— 那时还没排除 `obj/` 与 pdb。）
 
 ## 3. 本地：跑 artifact 做冒烟
 
