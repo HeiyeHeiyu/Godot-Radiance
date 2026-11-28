@@ -20,6 +20,19 @@ Godot 4.7-stable 的渲染改造分支。主线：CLV 体素 GI + 硬件光追 +
 
 本目录只放改引擎的东西。游戏工程、美术管线、GDScript 业务代码在别的目录。
 
+## 推送前必查（隐私）
+
+公开仓库，提交元数据同样是公开的。**推之前跑这两条**：
+
+```powershell
+git log --format="%an <%ae>" | Sort-Object -Unique
+grep -rn "真实姓名\|C:\\Users" . --exclude-dir=.git
+```
+
+第一条必须只出现中性身份（`HeiyeHeiyu <HeiyeHeiyu@users.noreply.github.com>`）。机器上的全局 git 身份是真实姓名，**每个新仓库都要先 `git config user.name/user.email` 覆盖**，否则一提交就带出去。第二条查文件内容里的本机路径与姓名。
+
+历史里一旦带出去，改本地身份没用，必须重写历史（`git filter-branch --env-filter`）+ `git push --force-with-lease`。
+
 ## 落盘位置（硬规定）
 
 **本项目产生的一切都落在 D 盘，不进 C 盘。** C 盘只剩 9 GB，装一套 VCTools 就会爆。

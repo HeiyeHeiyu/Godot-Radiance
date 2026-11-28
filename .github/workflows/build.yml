@@ -136,13 +136,27 @@ jobs:
           $info | Out-File -FilePath '${{ env.GODOT_DIR }}/bin/BUILD-INFO.txt' -Encoding utf8
           $info | ForEach-Object { Write-Host $_ }
 
-      - name: 上传产物
+      - name: 上传产物（精简：exe + DLL）
         uses: actions/upload-artifact@v4
         with:
           name: godot-windows-editor-${{ github.sha }}
-          path: ${{ env.GODOT_DIR }}/bin/
+          # 不带 bin/obj：那是编译中间文件，解开会让产物从 600 MB 涨到 2.8 GB
+          path: |
+            ${{ env.GODOT_DIR }}/bin/*.exe
+            ${{ env.GODOT_DIR }}/bin/*.dll
+            ${{ env.GODOT_DIR }}/bin/BUILD-INFO.txt
           if-no-files-found: error
           retention-days: 14
+
+      - name: 上传调试符号（仅手动触发）
+        # pdb 500 MB 量级，只在需要现场调试时按需带上
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-windows-editor-pdb-${{ github.sha }}
+          path: ${{ env.GODOT_DIR }}/bin/*.pdb
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: 报告缓存体积
         if: always()
