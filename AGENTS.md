@@ -1,0 +1,85 @@
+# godot-radiance
+
+Godot 4.7-stable 的渲染改造分支。主线：CLV 体素 GI + 硬件光追 + JNLM 降噪。DLSS RR 收尾。
+
+## 上下文指针
+
+- **读本文**：接手本项目、准备写第一行代码、或判断一件事该落在哪个目录时。
+- **同时读 `ENGINE.md`**：动引擎或写模块之前。它是架构硬约束，本文不复述。
+- **按需读 `BUILD.md`**：搭环境、编译失败、或不确定该用哪条命令时。
+
+## 三个位置的分工
+
+| 位置 | 内容 | 提交到哪 |
+| --- | --- | --- |
+| `D:\GodotHub\godot-src\` | 纯上游 Godot 源码 | 不提交 |
+| `D:\GodotHub\godot-radiance\modules\<name>\` | 自写模块，一个模块一个独立 git 仓库 | 模块自己的仓库 |
+| `D:\GodotHub\godot-radiance\patches\` | 对 `servers/rendering/` 等核心文件的原子补丁 | 本目录 git |
+
+每一次改动落在模块目录里，或落在 `patches\` 里的一个补丁上。`godot-src\` 保持纯净，升级上游时才能整体替换。
+
+本目录只放改引擎的东西。游戏工程、美术管线、GDScript 业务代码在别的目录。
+
+## 开工步骤
+
+按序执行。上一步的完成标准没过，不开始下一步。
+
+### 步骤 1：工具链
+
+按 `BUILD.md` 装 MSVC 和 SCons。
+
+**完成标准**：同一个 PowerShell 窗口里，`cl`、`scons --version`、`python --version`、`git --version` 四条命令全部有输出。
+
+### 步骤 2：源码树
+
+拉 4.7-stable 到 `D:\GodotHub\godot-src\`，见 `BUILD.md`。
+
+**完成标准**：`SConstruct`、`modules\`、`servers\rendering\` 三者在位，且 `git -C D:\GodotHub\godot-src describe --tags` 输出 `4.7-stable`。
+
+### 步骤 3：开洞
+
+建 `modules\clv\`，注册一个类进去，让 GDScript 能调到它。
+
+**完成标准**：引擎编译通过，编辑器启动，任意项目里 `ClassDB.class_exists("你的类名")` 为真，调用它拿到预期返回值。
+
+洞是从脚本层打到 C++ 层的一条线。线没通，后面每一步都无法判断是引擎问题还是自己的问题。
+
+### 步骤 4：光追生死门
+
+用 `RenderingDevice` 的 `blas_create` / `tlas_create` / `raytracing_list_trace_rays` 跑一次，结果画到屏幕上。
+
+**完成标准**：屏幕出现可辨认的光追图像（非全黑、非全白），并且确认执行在 RTX 4060 上而不是 Intel 核显。
+
+这一步只回答"这台机器能不能"，不进最终画面，因此不受 `ENGINE.md` 原则 4 的降噪约束。探针一旦成为正式渲染路径，降噪立即恢复为必需项。
+
+生死门的意义：光追是全计划里唯一依赖硬件和驱动的环节。它不通，CLV 退回纯软件 GI，整条路线重排。
+
+## 路线判断
+
+下面是建议，不是 `ENGINE.md` 的约束。理由给的是改判断时需要的东西。
+
+**光追探针排在 CLV 之前。** CLV 的工作量最大，但全部是可控的自己写代码；光追的成本在硬件、驱动、扩展三处，全是外部变量。先探外部变量，代价最小的时候试错。
+
+**CLV 第一版只做单区块静态体素加粗糙间接光。** 体素管理、流式加载、LOD 这些等画面能看之后再上。第一版的意义是让后面每一步都有一个可对照的进展。
+
+**DLSS RR 排最后，且预算按超过前三条线之和来估。** Godot 没有任何 DLSS 相关代码，Streamline 集成要从零做，Vulkan 下还要 NGX 初始化和运行时 DLL 分发（`BUILD.md` 的 artifact 一节）。JNLM 已经内建，先靠它拿到可用画面。
+
+**编译用 standard 版，不用 mono。** mono 只增加构建链复杂度和编译时间，除非确实要写 C# 扩展。`Godot_v4.7-stable_mono_win64` 那个现成包是运行参考，不是构建目标。
+
+## 本机实测（2026-11-28）
+
+换机器要重跑一遍再下判断。
+
+| 项 | 状态 |
+| --- | --- |
+| 独显 | NVIDIA GeForce RTX 4060 Laptop，Vulkan 1.4.329，驱动 596.49 |
+| 光追扩展 | `VK_KHR_acceleration_structure`、`VK_KHR_ray_query`、`VK_KHR_ray_tracing_pipeline` 全部在位 |
+| 核显 | Intel UHD，Vulkan 1.3.293，无光追 |
+| dotnet | 10.0.303 |
+| Python | 3.11.9 |
+| git | 2.55.0 |
+| MSVC | 未安装（`Program Files (x86)\Microsoft Visual Studio` 只有 Installer） |
+| SCons | 未安装 |
+| D 盘可用 | 130 GB |
+
+结论：硬件光追在这台机器上可行，步骤 4 不会因为缺扩展而失败。剩下的风险集中在编译工具链和散热。
