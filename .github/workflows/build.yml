@@ -1,0 +1,149 @@
+name: build
+
+# 本项目唯一的构建路径。本地不编译，见 docs/adr/0001-cloud-only-build.md
+# 第一次跑必须不带补丁、不带模块——那是基线，后面任何错误才好归因。
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - '**.md'
+      - '.gitignore'
+  workflow_dispatch:
+
+concurrency:
+  # 同一分支只留最新一次，旧的直接取消，省额度
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SCONS_VERSION: '4.11.1'
+  UPSTREAM_REPO: godotengine/godot
+  UPSTREAM_REF: '4.7-stable'
+  GODOT_DIR: godot-src
+  # 缓存上限 7 GB：runner 磁盘约 14 GB，满了会把构建挤死（ENGINE.md）
+  SCONS_CACHE: ${{ github.workspace }}/.scons-cache
+
+jobs:
+  windows-editor:
+    name: windows editor (dev)
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: 取本仓库（模块与补丁在这里）
+        uses: actions/checkout@v4
+        with:
+          path: .
+
+      - name: 开长路径支持
+        # Godot 源码层级很深，不加这个会在 checkout 阶段就失败
+        shell: pwsh
+        run: git config --system core.longpaths true
+
+      - name: 取上游 4.7-stable
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.UPSTREAM_REPO }}
+          ref: ${{ env.UPSTREAM_REF }}
+          path: ${{ env.GODOT_DIR }}
+          fetch-depth: 1
+
+      - name: 确认上游版本
+        shell: pwsh
+        run: |
+          $tag = git -C '${{ env.GODOT_DIR }}' describe --tags
+          Write-Host "upstream: $tag"
+          if ($tag -notmatch '4\.7-stable') { throw "上游版本不对：$tag" }
+
+      - name: 装 Python 与 SCons
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: 装 SCons（钉版本）
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check "scons==$env:SCONS_VERSION"
+          scons --version
+
+      - name: 恢复 SCons 缓存
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.SCONS_CACHE }}
+          key: scons-${{ runner.os }}-${{ hashFiles('modules/**', 'patches/**') }}
+          restore-keys: |
+            scons-${{ runner.os }}-
+
+      - name: 按账本顺序打补丁
+        shell: pwsh
+        run: |
+          $patches = @(Get-ChildItem patches -Filter *.patch -ErrorAction SilentlyContinue | Sort-Object Name)
+          if ($patches.Count -eq 0) {
+            Write-Host "没有补丁，这是纯上游构建（基线）"
+            exit 0
+          }
+          Push-Location '${{ env.GODOT_DIR }}'
+          foreach ($p in $patches) {
+            Write-Host "== applying $($p.Name)"
+            git apply --3way --verbose "../patches/$($p.Name)"
+            if ($LASTEXITCODE -ne 0) { throw "补丁失败：$($p.Name)（看上面 hunk）" }
+          }
+          Pop-Location
+
+      - name: 编译
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (-not (Test-Path $vswhere)) { throw "找不到 vswhere，runner 上没有 MSVC" }
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vsPath) { throw "找不到 MSVC C++ 工作负载" }
+          Write-Host "VS: $vsPath"
+          Import-Module "$vsPath\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+          Enter-VsDevShell -VsInstallPath $vsPath -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+          cl 2>&1 | Select-Object -First 1
+          Push-Location '${{ env.GODOT_DIR }}'
+          $j = $env:NUMBER_OF_PROCESSORS
+          Write-Host "parallel jobs: $j"
+          scons platform=windows target=editor dev_build=yes scu_build=yes `
+            custom_modules="$env:GITHUB_WORKSPACE\modules" `
+            scons_cache_path="$env:SCONS_CACHE" -j $j
+          if ($LASTEXITCODE -ne 0) { throw "scons 失败，退出码 $LASTEXITCODE" }
+          Pop-Location
+
+      - name: 写构建信息
+        shell: pwsh
+        run: |
+          $patchCount = @(Get-ChildItem patches -Filter *.patch -ErrorAction SilentlyContinue).Count
+          $moduleDirs = @(Get-ChildItem modules -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
+          $info = @(
+            "upstream: ${{ env.UPSTREAM_REPO }}@${{ env.UPSTREAM_REF }}"
+            "repo:     ${{ github.repository }}@${{ github.sha }}"
+            "patches:  $patchCount"
+            "modules:  $($moduleDirs -join ', ')"
+            "run:      ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          )
+          $info | Out-File -FilePath '${{ env.GODOT_DIR }}/bin/BUILD-INFO.txt' -Encoding utf8
+          $info | ForEach-Object { Write-Host $_ }
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-windows-editor-${{ github.sha }}
+          path: ${{ env.GODOT_DIR }}/bin/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: 报告缓存体积
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path '${{ env.SCONS_CACHE }}') {
+            $mb = [math]::Round((Get-ChildItem '${{ env.SCONS_CACHE }}' -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
+            Write-Host "scons cache: $mb MB"
+            if ($mb -gt 7168) { Write-Warning "缓存超过 7 GB，下次要压" }
+          } else { Write-Host "本次没生成缓存" }
