@@ -24,9 +24,9 @@ Godot 4.7-stable 的渲染改造分支。主线：CLV 体素 GI + 硬件光追 +
 
 **本项目产生的一切都落在 D 盘，不进 C 盘。** C 盘只剩 9 GB，装一套 VCTools 就会爆。
 
-- 工具链：MSVC 装到 `D:\Microsoft\VSBuildTools`（`--installPath`，缓存也给 `--cache`），不走默认目录。
-- Python 侧：SCons 装在 D 盘 venv 里（`D:\GodotHub\scons-venv`），不装进用户 site-packages。
-- 构建缓存：`.scons-cache/` 用 D 盘路径，不放 `%TEMP%`。
+- 编译器：**不装**。构建全在云上（`docs/adr/0001-cloud-only-build.md`），本地不产生 `bin\`、不留 15 GB 构建产物。
+- Python 侧：本地不需要 SCons。`D:\GodotHub\scons-venv` 是早期试装遗留，可删。
+- 构建缓存：在 CI 里（`actions/cache`，上限 7 GB），本地不留缓存。
 - 票据：GitHub Issues（`HeiyeHeiyu/Godot-Radiance`）。`.scratch/` 只放本地草稿，不进 git。
 
 `%TEMP%` 只允许放一次性的小文件，且用完即删。
@@ -35,15 +35,17 @@ Godot 4.7-stable 的渲染改造分支。主线：CLV 体素 GI + 硬件光追 +
 
 按序执行。上一步的完成标准没过，不开始下一步。
 
-### 步骤 1：工具链
+### 步骤 1：云上构建链
 
-按 `BUILD.md` 装 MSVC 和 SCons。
+本地不装编译器。要立起来的是这条流水线：Actions 拉 `4.7-stable` → 按账本顺序打补丁 → 挂 `modules/` → 编译 → 上传可运行的 artifact。做法见 `BUILD.md`。
 
-**完成标准**：同一个 PowerShell 窗口里，`cl`、`scons --version`、`python --version`、`git --version` 四条命令全部有输出。
+**完成标准**：一次 workflow run 成功，下载到的 artifact 解压后能在这台机器上开出编辑器窗口——`--version` 有输出，新建空场景能播放。
+
+这一步替掉了原来"装 MSVC"的活。基线仍然要校准：第一次跑必须**不带任何补丁和模块**，纯上游编一遍。后面任何编译错误，才都是自己的东西带进来的。
 
 ### 步骤 2：源码树
 
-拉 4.7-stable 到 `D:\GodotHub\godot-src\`，见 `BUILD.md`。
+拉 4.7-stable 到 `D:\GodotHub\godot-src\`，见 `BUILD.md`。这棵树**只读、只改，不编译**：写补丁、读 RD 源码都靠它，编译不在这里发生。
 
 **完成标准**：`SConstruct`、`modules\`、`servers\rendering\` 三者在位，且 `git -C D:\GodotHub\godot-src describe --tags` 输出 `4.7-stable`。
 
@@ -51,7 +53,7 @@ Godot 4.7-stable 的渲染改造分支。主线：CLV 体素 GI + 硬件光追 +
 
 建 `modules\clv\`，注册一个类进去，让 GDScript 能调到它。
 
-**完成标准**：引擎编译通过，编辑器启动，任意项目里 `ClassDB.class_exists("你的类名")` 为真，调用它拿到预期返回值。
+**完成标准**：CI 编译通过，下载的 artifact 跑起编辑器，任意项目里 `ClassDB.class_exists("你的类名")` 为真，调用它拿到预期返回值。
 
 洞是从脚本层打到 C++ 层的一条线。线没通，后面每一步都无法判断是引擎问题还是自己的问题。
 
@@ -59,7 +61,7 @@ Godot 4.7-stable 的渲染改造分支。主线：CLV 体素 GI + 硬件光追 +
 
 用 `RenderingDevice` 的 `blas_create` / `tlas_create` / `raytracing_list_trace_rays` 跑一次，结果画到屏幕上。
 
-**完成标准**：屏幕出现可辨认的光追图像（非全黑、非全白），并且确认执行在 RTX 4060 上而不是 Intel 核显。
+**完成标准**：CI 产出的二进制在这台机器上跑出可辨认的光追图像（非全黑、非全白），并且确认执行在 RTX 4060 上而不是 Intel 核显。
 
 这一步只回答"这台机器能不能"，不进最终画面，因此不受 `ENGINE.md` 原则 4 的降噪约束。探针一旦成为正式渲染路径，降噪立即恢复为必需项。
 
@@ -89,8 +91,8 @@ Godot 4.7-stable 的渲染改造分支。主线：CLV 体素 GI + 硬件光追 +
 | dotnet | 10.0.303 |
 | Python | 3.13.14 |
 | git | 2.55.0 |
-| MSVC | 未安装（`Program Files (x86)\Microsoft Visual Studio` 只有 Installer） |
-| SCons | 4.11.1，装在 `D:\GodotHub\scons-venv`（不在全局） |
+| MSVC | 不安装。构建只在云上，见 `docs/adr/0001-cloud-only-build.md` |
+| SCons | 本地不需要；CI 里 `pip install scons` |
 | D 盘可用 | 130 GB |
 
 结论：硬件光追在这台机器上可行，步骤 4 不会因为缺扩展而失败。剩下的风险集中在编译工具链和散热。

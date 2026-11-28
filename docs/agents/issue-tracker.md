@@ -4,7 +4,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 - **Repo**: `HeiyeHeiyu/Godot-Radiance`（公开）。`gh` 在克隆目录内会自动推断，不需要显式传 `-R`。
 - **票据归属**：**全部票据都开在这个仓库**，包括将来 `modules/clv/` 的决策票据。模块仓库只放代码，不放票据。理由：只有一眼前沿，找人接手时不用挨个仓库翻。
-- **编译**：本地只做冒烟验证；完整构建计划放 GitHub Actions（**待定**，本机磁盘与散热撑不住整条构建链）。票据里提到"验证过"时，写清是在本地还是 CI、哪一个 run。
+- **编译**：**只走云上**（`actions`，见 `docs/adr/0001-cloud-only-build.md`），本地不编译。票据里提到"验证过"时，写清是哪一个 run、哪个 artifact，别只写"本地通过"。
 
 ## Conventions
 

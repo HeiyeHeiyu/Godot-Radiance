@@ -46,6 +46,8 @@
 
 ## 构建与 CI（触发：编译失败、CI 配置变更、缓存问题）
 
+**本项目只有一条构建路径：GitHub Actions，本地不编译。** 决策见 `docs/adr/0001-cloud-only-build.md`。下面所有缓存、artifact、runner 磁盘的约束，都是给这条唯一路径用的；代理不要在本地起编译，也不要建议用户本地装工具链。
+
 **本地/CI 编译选项**：优先启用 `scu_build=yes`（单编译单元），将 clean build 时间从约 10 分钟降到 6 分钟左右。但注意：`scu_build` 对**模块共享库的增量编译**帮助有限，代理不应期望它解决模块层面的迭代速度。Godot 4.5+ 已支持 ccache，CI 中应同时启用。
 
 **CI 缓存路径**：使用 `.scons-cache/`（不是旧的 `SCONS_CACHE` 环境变量），并通过 GitHub Actions 的 `actions/cache@v4` 恢复和保存。缓存上限为 **10 GiB**，而 runner 磁盘约 14 GiB，因此缓存大小应限制在 7 GiB 以内，避免解压后撑爆磁盘。
