@@ -1,8 +1,10 @@
 # Godot-Radiance
 
-Godot 4.7-stable 的渲染改造分支。主线：CLV（Cascade Lighting Volume，级联光照体积，腾讯 MagicDawn 的大世界 GI 方案）+ 硬件光追 + 降噪。DLSS RR 收尾。
+基于 **4.8.0-beta** 的渲染改造分支，基线锚在 `maidopi-usagi/godot:dynamic_gi_2`（见 ADR-0004）。
 
-CLV 的核心是**级联体素 + Clipmap 流送**，运行时开销固定、支持 TOD；配套的 PRTGI 提供离线预计算的传输数据。检索这条线时用全称，别用缩写——`CLV` 的搜索权重被 "Customer Lifetime Value" 占满了。
+两段主线：**先用 HDDAGI（HDDA 分页体素 + 屏幕探针 + SVGF）拿到可靠的动态 GI 打底**，**再把 CLV 的 TOD 预计算叠在上面**。硬件光追与降噪贯穿其间，DLSS RR 收尾。
+
+CLV = **Cascade Lighting Volume（级联光照体积）**，腾讯 MagicDawn 的大世界 GI 方案：级联体素 + Clipmap 流送 + 基于 PRT 的 TOD 预计算，运行时开销固定。检索时用全称，别用缩写——`CLV` 的搜索权重被 "Customer Lifetime Value" 占满了。
 
 ## 目的
 
@@ -69,9 +71,9 @@ grep -rn "真实姓名\|C:\\Users" . --exclude-dir=.git
 
 ### 步骤 2：源码树
 
-拉 4.7-stable 到 `D:\GodotHub\godot-src\`，见 `BUILD.md`。这棵树**只读、只改，不编译**：写补丁、读 RD 源码都靠它，编译不在这里发生。
+拉 `maidopi-usagi/godot` 的 `dynamic_gi_2` 分支（4.8.0-beta 基线 + HDDAGI）到 `D:\GodotHub\godot-src\`，见 `BUILD.md`。这棵树**只读、只改，不编译**：写补丁、读 RD 源码都靠它，编译不在这里发生。
 
-**完成标准**：`SConstruct`、`modules\`、`servers\rendering\` 三者在位，且 `git -C D:\GodotHub\godot-src describe --tags` 输出 `4.7-stable`。
+**完成标准**：`SConstruct`、`modules\`、`servers\rendering\` 三者在位，且 `git -C D:\GodotHub\godot-src rev-parse --short HEAD` 输出的是 `dynamic_gi_2` 分支的头（2026-11-28 时为 `4a8f64a6`；分支会移动，对不上先确认上游是否已往前，不要盲目重拉）。
 
 ### 步骤 3：开洞
 

@@ -21,8 +21,8 @@ permissions:
 
 env:
   SCONS_VERSION: '4.11.1'
-  UPSTREAM_REPO: godotengine/godot
-  UPSTREAM_REF: '4.7-stable'
+  UPSTREAM_REPO: maidopi-usagi/godot
+  UPSTREAM_REF: 'dynamic_gi_2'
   GODOT_DIR: godot-src
   # 缓存上限 7 GB：runner 磁盘约 14 GB，满了会把构建挤死（ENGINE.md）
   # 名字别叫 SCONS_CACHE：Godot 自己有个同名废弃变量，会触发警告
@@ -56,9 +56,13 @@ jobs:
       - name: 确认上游版本
         shell: pwsh
         run: |
-          $tag = git -C '${{ env.GODOT_DIR }}' describe --tags
-          Write-Host "upstream: $tag"
-          if ($tag -notmatch '4\.7-stable') { throw "上游版本不对：$tag" }
+          # 基线是 fork 分支不是 tag（ADR-0004），所以只记 sha 不校验 tag。
+          # 分支会移动，sha 变了对不上不等于出错——但要能从日志里看出这一版建在哪个 commit 上。
+          $sha = git -C '${{ env.GODOT_DIR }}' rev-parse --short HEAD
+          $subj = git -C '${{ env.GODOT_DIR }}' log -1 --format=%s
+          Write-Host "upstream: ${{ env.UPSTREAM_REPO }}@${{ env.UPSTREAM_REF }} ($sha) $subj"
+          if (Test-Path '${{ env.GODOT_DIR }}/servers/rendering') { Write-Host "servers/rendering 在位" }
+          else { throw "源码树不完整：没有 servers/rendering" }
 
       - name: 装 Python 与 SCons
         uses: actions/setup-python@v5

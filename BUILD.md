@@ -7,13 +7,13 @@
 ## 1. 本地：拉源码（只为读和改）
 
 ```powershell
-git clone --depth 1 --branch 4.7-stable https://github.com/godotengine/godot.git D:\GodotHub\godot-src
-git -C D:\GodotHub\godot-src describe --tags
+git clone --depth 1 --branch dynamic_gi_2 https://github.com/maidopi-usagi/godot.git D:\GodotHub\godot-src
+git -C D:\GodotHub\godot-src rev-parse --short HEAD
 ```
 
-`describe --tags` 输出 `4.7-stable` 才算到位。浅克隆够用，升级上游时重新克隆一份比翻历史快。
+分支头在 2026-11-28 是 `4a8f64a6`（4.8.0-beta 基线 + HDDAGI）。分支会移动，**对不上不等于出错**，先确认上游有没有往前推。原先的 `4.7-stable` 已经不是我们的基线了，见 ADR-0004。
 
-这棵树**不编译**，只用来写补丁、读 `servers/rendering/`。源码路径保持纯 ASCII；`D:\GodotHub` 满足条件，不要挪进带中文的用户目录。
+浅克隆够用，升级上游时重新克隆一份比翻历史快。这棵树**不编译**，只用来写补丁、读 `servers/rendering/`。源码路径保持纯 ASCII；`D:\GodotHub` 满足条件，不要挪进带中文的用户目录。
 
 ## 2. 云上：构建流水线
 
