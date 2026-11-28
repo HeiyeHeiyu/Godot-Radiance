@@ -10,6 +10,15 @@ on:
       - '**.md'
       - '.gitignore'
   workflow_dispatch:
+    inputs:
+      dev_build:
+        description: "构建类型：yes=dev（带断言，慢）；no=release（优化，做性能对比用）"
+        required: false
+        default: "yes"
+        type: choice
+        options:
+          - "yes"
+          - "no"
 
 concurrency:
   # 同一分支只留最新一次，旧的直接取消，省额度
@@ -120,7 +129,8 @@ jobs:
           # 这两个驱动与主线无关，显式关掉以免每次构建多下载一轮依赖。
           # 参数名是 cache_path（不是 scons_cache_path）：写错了 SCons 不报错，只是静默不缓存。
           # cache_limit 单位是 GiB，压到 7 与 runner 磁盘匹配。
-          scons platform=windows target=editor dev_build=yes scu_build=yes `
+          # dev_build：dev 带断言、无优化，性能对比必须用 no（release），否则数字不可比。
+          scons platform=windows target=editor dev_build=${{ inputs.dev_build || 'yes' }} scu_build=yes `
             accesskit=no d3d12=no `
             custom_modules="$env:GITHUB_WORKSPACE\modules" `
             cache_path="$env:SCONS_CACHE_DIR" cache_limit=7 -j $j
